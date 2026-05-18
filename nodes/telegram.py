@@ -487,6 +487,59 @@ class SendAudio(SendGeneric):
         return message, message["message_id"], trigger
 
 
+
+
+class SendDocument(SendGeneric):
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "bot": inputs.bot,
+                "chat_id": inputs.chat_id,
+                "document": ("STRING", {"forceInput": True, "tooltip": "Absolute path to the document/file to send"}),
+                "caption": inputs.caption,
+                "parse_mode": inputs.parse_mode,
+                "disable_notification": inputs.disable_notification,
+            },
+            "optional": {
+                "trigger": inputs.trigger,
+                "active": ("BOOLEAN", {"default": True, "forceInput": False}),
+                "current_loop_index": ("INT", {"default": 0, "forceInput": True}),
+            }
+        }
+
+    RETURN_TYPES = ("*",)
+    RETURN_NAMES = ("trigger",)
+    FUNCTION = "send_document"
+
+    def send_document(self, bot: TelegramBot, document, trigger=None, active=True, current_loop_index=0, **params):
+        idx = current_loop_index[0] if isinstance(current_loop_index, list) else current_loop_index
+        if not active or idx > 0:
+            utils.log(f"🔇 [{self.__class__.__name__}] Silenciado por control de bucle (active=False o ciclo > 0).")
+            return (trigger,)
+
+        params = utils.cleanup_params(params)
+        params["caption"] = params["caption"] or None
+
+        if not os.path.isfile(document):
+            utils.log(f"❌ Error: El archivo especificado no existe o no es válido: {document}")
+            raise TelegramException(f"File not found: {document}")
+
+        name = os.path.basename(document)
+
+        with open(document, "rb") as f:
+            file_bytes = f.read()
+
+        params["document"] = "attach://document"
+
+        try:
+            bot("sendDocument", params=params, files={"document": (name, file_bytes, utils.guess_mimetype(name))})
+            utils.log(f"✅ Archivo enviado con éxito: {name}")
+        except TelegramException as e:
+            utils.log(f"❌ Error al enviar archivo: {e}")
+            raise e
+
+        return (trigger,)
 class EditMessageText(SendGeneric):
     @classmethod
     def INPUT_TYPES(cls):
@@ -781,15 +834,15 @@ class WaitForMessage:
             }
         }
 
-    RETURN_TYPES = ("STRING", "IMAGE", "STRING", "INT", "*", "AUDIO", "STRING")
-    RETURN_NAMES = ("text", "image", "video_path", "chat_id", "trigger", "audio", "document_path")
+    RETURN_TYPES = ("STRING", "IMAGE", "STRING", "INT", "*", "AUDIO", "STRING", "STRING")
+    RETURN_NAMES = ("text", "image", "video_path", "chat_id", "trigger", "audio", "document_path", "file_name")
     FUNCTION = "wait_for_msg"
     CATEGORY = _CAT_RECEIVE
 
     def wait_for_msg(self, bot: TelegramBot, filter, mode, timeout, trigger=None, active=True, current_loop_index=0, unique_id="0"):
         if not active:
             utils.log(f"🔇 [WaitForMessage] Silenciado (active=False). Omitiendo espera y devolviendo valores vacíos.")
-            return ("", torch.zeros((1, 64, 64, 3)), "", 0, trigger, {"waveform": torch.zeros((1, 1, 1024), dtype=torch.float32), "sample_rate": 44100}, "")
+            return ("", torch.zeros((1, 64, 64, 3)), "", 0, trigger, {"waveform": torch.zeros((1, 1, 1024), dtype=torch.float32), "sample_rate": 44100}, "", "")
 
         global TELEGRAM_INTERNAL_CACHE
         idx = current_loop_index[0] if isinstance(current_loop_index, list) else current_loop_index
@@ -831,10 +884,12 @@ class WaitForMessage:
                     video_path = ""
                     audio_dict = {"waveform": torch.zeros((1, 1, 1024), dtype=torch.float32), "sample_rate": 44100}
                     document_path = ""
+                    file_name_out = ""
 
                     if has_photo and filter in ["All", "Photo"]:
-                        b, _ = bot.download_file(photo_file_id)
+                        b, name = bot.download_file(photo_file_id)
                         image = utils.bytes_to_image(b)
+                        file_name_out = name if name else f"photo_{int(time.time())}.jpg"
 
                     if has_video and filter in ["All", "Video"]:
                         b, name = bot.download_file(video_file_id)
@@ -843,6 +898,7 @@ class WaitForMessage:
                         with open(temp_path, "wb") as f:
                             f.write(b)
                         video_path = temp_path
+                        file_name_out = name if name else f"video_{int(time.time())}.mp4"
 
                     if has_audio and filter in ["All", "Audio"]:
                         b, name = bot.download_file(audio_file_id)
@@ -856,6 +912,7 @@ class WaitForMessage:
                             audio_dict = {"waveform": waveform.unsqueeze(0), "sample_rate": sample_rate}
                         except Exception as e:
                             utils.log(f"❌ Error loading audio: {e}")
+                        file_name_out = name if name else f"audio_{int(time.time())}.ogg"
 
                     if has_document and filter in ["All", "Document"]:
                         b, name = bot.download_file(document_file_id)
@@ -865,20 +922,21 @@ class WaitForMessage:
                             f.write(b)
                         document_path = temp_path
 
+                        file_name_out = name if name else f"document_{int(time.time())}"
                         # 🧠 EXTRAER TEXTO DEL DOCUMENTO
                         extracted = extract_text_from_document(document_path)
                         if extracted:
                             text = f"{text}\n\n{extracted}".strip() if text else extracted
 
                     utils.log(f"✅ [n8n] Message processed for chat {chat_id}")
-                    result = (text, image, video_path, chat_id, trigger, audio_dict, document_path)
+                    result = (text, image, video_path, chat_id, trigger, audio_dict, document_path, file_name_out)
                     if idx == 0:
                         TELEGRAM_INTERNAL_CACHE[unique_id] = result
                     return result
 
                 if time.time() - start_time > timeout:
                     utils.log("❌ Timeout: No message received from n8n.")
-                    return ("", torch.zeros((1, 64, 64, 3)), "", 0, trigger, {"waveform": torch.zeros((1, 1, 1024), dtype=torch.float32), "sample_rate": 44100}, "")
+                    return ("", torch.zeros((1, 64, 64, 3)), "", 0, trigger, {"waveform": torch.zeros((1, 1, 1024), dtype=torch.float32), "sample_rate": 44100}, "", "")
                 time.sleep(0.1)
 
         else: # long_polling mode
@@ -913,28 +971,36 @@ class WaitForMessage:
 
                         chat_id = msg.get("chat", {}).get("id", 0)
                         text = msg.get("text", msg.get("caption", ""))
+                        msg_id = msg.get("message_id", int(time.time()))
                         image = torch.zeros((1, 64, 64, 3))
                         video_path = ""
                         audio_dict = {"waveform": torch.zeros((1, 1, 1024), dtype=torch.float32), "sample_rate": 44100}
                         document_path = ""
+                        file_name_out = ""
 
                         if has_photo and filter in ["All", "Photo"]:
                             file_id = msg["photo"][-1]["file_id"]
-                            b, _ = bot.download_file(file_id)
+                            b, name = bot.download_file(file_id)
                             image = utils.bytes_to_image(b)
+                            file_name_out = name if name else f"photo_{msg_id}.jpg"
 
                         if has_video and filter in ["All", "Video"]:
                             file_id = msg["video"]["file_id"]
                             b, name = bot.download_file(file_id)
+                            # override default name if exists in video object
+                            name = msg["video"].get("file_name", name)
                             temp_path = utils.get_temp_path(name)
                             os.makedirs(os.path.dirname(temp_path), exist_ok=True)
                             with open(temp_path, "wb") as f:
                                 f.write(b)
                             video_path = temp_path
+                            file_name_out = name if name else f"video_{msg_id}.mp4"
 
                         if has_audio and filter in ["All", "Audio"]:
-                            file_id = msg.get("audio", msg.get("voice"))["file_id"]
+                            audio_obj = msg.get("audio", msg.get("voice"))
+                            file_id = audio_obj["file_id"]
                             b, name = bot.download_file(file_id)
+                            name = audio_obj.get("file_name", name)
                             temp_path = utils.get_temp_path(name)
                             os.makedirs(os.path.dirname(temp_path), exist_ok=True)
                             with open(temp_path, "wb") as f:
@@ -946,14 +1012,19 @@ class WaitForMessage:
                             except Exception as e:
                                 utils.log(f"❌ Error loading audio: {e}")
 
+                            ext = ".ogg" if "voice" in msg else ".mp3"
+                            file_name_out = name if name else f"audio_{msg_id}{ext}"
+
                         if has_document and filter in ["All", "Document"]:
                             file_id = msg["document"]["file_id"]
                             b, name = bot.download_file(file_id)
+                            name = msg["document"].get("file_name", name)
                             temp_path = utils.get_temp_path(name)
                             os.makedirs(os.path.dirname(temp_path), exist_ok=True)
                             with open(temp_path, "wb") as f:
                                 f.write(b)
                             document_path = temp_path
+                            file_name_out = name if name else f"document_{msg_id}"
 
                             # 🧠 EXTRAER TEXTO DEL DOCUMENTO
                             extracted = extract_text_from_document(document_path)
@@ -961,16 +1032,247 @@ class WaitForMessage:
                                 text = f"{text}\n\n{extracted}".strip() if text else extracted
 
                         utils.log(f"✅ [Polling] Message captured from chat {chat_id}")
-                        result = (text, image, video_path, chat_id, trigger, audio_dict, document_path)
+                        result = (text, image, video_path, chat_id, trigger, audio_dict, document_path, file_name_out)
                         if idx == 0:
                             TELEGRAM_INTERNAL_CACHE[unique_id] = result
                         return result
 
                 if time.time() - start_time > timeout:
                     utils.log("❌ Timeout: No direct messages in Telegram.")
-                    return ("", torch.zeros((1, 64, 64, 3)), "", 0, trigger, {"waveform": torch.zeros((1, 1, 1024), dtype=torch.float32), "sample_rate": 44100}, "")
+                    return ("", torch.zeros((1, 64, 64, 3)), "", 0, trigger, {"waveform": torch.zeros((1, 1, 1024), dtype=torch.float32), "sample_rate": 44100}, "", "")
                 time.sleep(0.1)
 
+
+
+class WaitForMultipleFiles:
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "bot": inputs.bot,
+                "filter": inputs.update_type,
+                "mode": (["long_polling", "n8n_webhook"], {"default": "long_polling", "tooltip": "Use n8n_webhook if sharing the bot token with n8n."}),
+                "timeout": ("INT", {"default": 600, "min": 10, "max": 3600, "step": 1, "tooltip": "Max wait time in seconds for the first file"}),
+            },
+            "optional": {
+                "trigger": inputs.trigger,
+                "active": ("BOOLEAN", {"default": True, "forceInput": False}),
+                "current_loop_index": ("INT", {"default": 0, "forceInput": True}),
+            },
+            "hidden": {
+                "unique_id": "UNIQUE_ID"
+            }
+        }
+
+    RETURN_TYPES = ("STRING", "STRING", "INT", "*")
+    RETURN_NAMES = ("folder_path", "file_names", "file_count", "trigger")
+    FUNCTION = "wait_for_multiple_files"
+    CATEGORY = _CAT_RECEIVE
+
+    def wait_for_multiple_files(self, bot: TelegramBot, filter, mode, timeout, trigger=None, active=True, current_loop_index=0, unique_id="0"):
+        if not active:
+            utils.log(f"🔇 [WaitForMultipleFiles] Silenciado (active=False). Omitiendo espera y devolviendo valores vacíos.")
+            return ("", "", 0, trigger)
+
+        global TELEGRAM_INTERNAL_CACHE
+        idx = current_loop_index[0] if isinstance(current_loop_index, list) else current_loop_index
+
+        if idx > 0 and unique_id in TELEGRAM_INTERNAL_CACHE:
+            utils.log(f"♻️ [Telegram Cache] Bypass nativo activado (Ciclo {idx}).")
+            return TELEGRAM_INTERNAL_CACHE[unique_id]
+
+        start_time = time.time()
+        buffer_time = 3.0
+        first_file_received_time = None
+
+        import uuid
+        folder_id = uuid.uuid4().hex
+        out_folder_path = os.path.join(os.getcwd(), "temp", f"batch_{folder_id}")
+
+        files_collected = []
+
+        if mode == "n8n_webhook":
+            utils.log(f"⏳ [n8n Mode] Waiting for multiple files via /n8n_telegram_webhook... (Timeout: {timeout}s)")
+            N8N_WEBHOOK_MAILBOX.clear()
+
+            while True:
+                current_time = time.time()
+
+                # Check for timeout before first file
+                if not first_file_received_time and (current_time - start_time > timeout):
+                    utils.log("❌ Timeout: No message received from n8n.")
+                    return ("", "", 0, trigger)
+
+                # Check for buffer expiration after first file
+                if first_file_received_time and (current_time - first_file_received_time > buffer_time):
+                    break
+
+                if len(N8N_WEBHOOK_MAILBOX) > 0:
+                    data = N8N_WEBHOOK_MAILBOX.pop(0)
+
+                    photo_file_id = data.get("photo_file_id", "")
+                    video_file_id = data.get("video_file_id", "")
+                    audio_file_id = data.get("audio_file_id", "")
+                    document_file_id = data.get("document_file_id", "")
+
+                    has_photo = bool(photo_file_id)
+                    has_video = bool(video_file_id)
+                    has_audio = bool(audio_file_id)
+                    has_document = bool(document_file_id)
+
+                    if filter == "Photo" and not has_photo: continue
+                    if filter == "Video" and not has_video: continue
+                    if filter == "Audio" and not has_audio: continue
+                    if filter == "Document" and not has_document: continue
+
+                    if not (has_photo or has_video or has_audio or has_document): continue
+
+                    # File passed filter, we can start the buffer if not started
+                    if not first_file_received_time:
+                        first_file_received_time = time.time()
+                        os.makedirs(out_folder_path, exist_ok=True)
+                        utils.log(f"✅ First file received. Starting 3s buffer...")
+
+                    ts = int(time.time() * 1000)
+                    media_group_id = data.get("media_group_id", "")
+                    prefix = f"{media_group_id}_{len(files_collected)}" if media_group_id else f"{ts}_{len(files_collected)}"
+
+                    if has_photo and filter in ["All", "Photo"]:
+                        b, name = bot.download_file(photo_file_id)
+                        name = name if name else f"photo_{ts}.jpg"
+                        temp_path = os.path.join(out_folder_path, name)
+                        with open(temp_path, "wb") as f:
+                            f.write(b)
+                        files_collected.append(name)
+
+                    if has_video and filter in ["All", "Video"]:
+                        b, name = bot.download_file(video_file_id)
+                        name = name if name else f"video_{ts}.mp4"
+                        temp_path = os.path.join(out_folder_path, name)
+                        with open(temp_path, "wb") as f:
+                            f.write(b)
+                        files_collected.append(name)
+
+                    if has_audio and filter in ["All", "Audio"]:
+                        b, name = bot.download_file(audio_file_id)
+                        name = name if name else f"audio_{ts}.ogg"
+                        temp_path = os.path.join(out_folder_path, name)
+                        with open(temp_path, "wb") as f:
+                            f.write(b)
+                        files_collected.append(name)
+
+                    if has_document and filter in ["All", "Document"]:
+                        b, name = bot.download_file(document_file_id)
+                        name = name if name else f"document_{ts}"
+                        temp_path = os.path.join(out_folder_path, name)
+                        with open(temp_path, "wb") as f:
+                            f.write(b)
+                        files_collected.append(name)
+
+                time.sleep(0.1)
+
+        else: # long_polling mode
+            utils.log(f"⏳ [Polling Mode] Waiting for multiple direct Telegram files... (Timeout: {timeout}s)")
+            latest = bot("getUpdates", params={"limit": 1, "offset": -1})
+            next_offset = (latest[0]["update_id"] + 1) if latest else None
+
+            while True:
+                current_time = time.time()
+
+                # Check for timeout before first file
+                if not first_file_received_time and (current_time - start_time > timeout):
+                    utils.log("❌ Timeout: No direct messages in Telegram.")
+                    return ("", "", 0, trigger)
+
+                # Check for buffer expiration after first file
+                if first_file_received_time and (current_time - first_file_received_time > buffer_time):
+                    break
+
+                params = {"timeout": 30 if not first_file_received_time else 1, "allowed_updates": ["message"]}
+                if next_offset: params["offset"] = next_offset
+
+                updates = bot("getUpdates", params=params)
+
+                if updates:
+                    for update in updates:
+                        next_offset = update["update_id"] + 1
+                        msg = update.get("message", {})
+
+                        if not msg: continue
+
+                        has_photo = "photo" in msg
+                        has_video = "video" in msg
+                        has_audio = "audio" in msg or "voice" in msg
+                        has_document = "document" in msg
+
+                        if filter == "Photo" and not has_photo: continue
+                        if filter == "Video" and not has_video: continue
+                        if filter == "Audio" and not has_audio: continue
+                        if filter == "Document" and not has_document: continue
+
+                        if not (has_photo or has_video or has_audio or has_document): continue
+
+                        # File passed filter, we can start the buffer if not started
+                        if not first_file_received_time:
+                            first_file_received_time = time.time()
+                            os.makedirs(out_folder_path, exist_ok=True)
+                            utils.log(f"✅ First file received. Starting 3s buffer...")
+
+                        msg_id = msg.get("message_id", int(time.time()))
+                        media_group_id = msg.get("media_group_id", "")
+                        prefix = f"{media_group_id}_" if media_group_id else f"{msg_id}_"
+
+                        if has_photo and filter in ["All", "Photo"]:
+                            file_id = msg["photo"][-1]["file_id"]
+                            b, name = bot.download_file(file_id)
+                            name = name if name else f"photo_{prefix}.jpg"
+                            temp_path = os.path.join(out_folder_path, name)
+                            with open(temp_path, "wb") as f:
+                                f.write(b)
+                            files_collected.append(name)
+
+                        if has_video and filter in ["All", "Video"]:
+                            file_id = msg["video"]["file_id"]
+                            b, name = bot.download_file(file_id)
+                            name = msg["video"].get("file_name", name)
+                            name = name if name else f"video_{prefix}.mp4"
+                            temp_path = os.path.join(out_folder_path, name)
+                            with open(temp_path, "wb") as f:
+                                f.write(b)
+                            files_collected.append(name)
+
+                        if has_audio and filter in ["All", "Audio"]:
+                            audio_obj = msg.get("audio", msg.get("voice"))
+                            file_id = audio_obj["file_id"]
+                            b, name = bot.download_file(file_id)
+                            name = audio_obj.get("file_name", name)
+                            ext = ".ogg" if "voice" in msg else ".mp3"
+                            name = name if name else f"audio_{prefix}{ext}"
+                            temp_path = os.path.join(out_folder_path, name)
+                            with open(temp_path, "wb") as f:
+                                f.write(b)
+                            files_collected.append(name)
+
+                        if has_document and filter in ["All", "Document"]:
+                            file_id = msg["document"]["file_id"]
+                            b, name = bot.download_file(file_id)
+                            name = msg["document"].get("file_name", name)
+                            name = name if name else f"document_{prefix}"
+                            temp_path = os.path.join(out_folder_path, name)
+                            with open(temp_path, "wb") as f:
+                                f.write(b)
+                            files_collected.append(name)
+
+                time.sleep(0.1)
+
+        utils.log(f"📦 Batch collection finished. Captured {len(files_collected)} file(s).")
+        file_names_str = ", ".join(files_collected)
+
+        result = (out_folder_path if files_collected else "", file_names_str, len(files_collected), trigger)
+
+        if idx == 0:
+            TELEGRAM_INTERNAL_CACHE[unique_id] = result
+        return result
 class SendMessageButtons(SendGeneric):
     @classmethod
     def INPUT_TYPES(cls):
