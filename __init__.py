@@ -13,6 +13,7 @@ NODE_CLASS_MAPPINGS = {
         "SendImage": telegram.SendImage,
         "SendVideo": telegram.SendVideo,
         "SendAudio": telegram.SendAudio,
+        "SendDocument": telegram.SendDocument,
         "SendChatAction": telegram.SendChatAction,
 
         "EditMessageText": telegram.EditMessageText,
@@ -23,6 +24,7 @@ NODE_CLASS_MAPPINGS = {
 
         "ParseJSON": utils.ParseJSON,
         "WaitForMessage": telegram.WaitForMessage,
+        "WaitForMultipleFiles": telegram.WaitForMultipleFiles,
         "SendMessageButtons": telegram.SendMessageButtons,
         "WaitForCallbackQuery": telegram.WaitForCallbackQuery,
         "WaitForTelegramImage": telegram.WaitForTelegramImage,
@@ -40,6 +42,7 @@ NODE_DISPLAY_NAME_MAPPINGS = {
         "SendImage": "Send Image(s)",
         "SendVideo": "Send Video",
         "SendAudio": "Send Audio",
+        "SendDocument": "Send File (Document)",
         "SendChatAction": "Send Chat Action",
 
         "EditMessageText": "Edit Message Text",
@@ -50,6 +53,7 @@ NODE_DISPLAY_NAME_MAPPINGS = {
 
         "ParseJSON": "Parse JSON",
         "WaitForMessage": "Wait For Message",
+        "WaitForMultipleFiles": "Wait For Multiple Files",
         "SendMessageButtons": "Send Menu (Buttons)",
         "WaitForCallbackQuery": "Wait For Button Click",
         "WaitForTelegramImage": "Wait For Telegram Image",
