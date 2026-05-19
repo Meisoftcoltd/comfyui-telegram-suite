@@ -461,26 +461,26 @@ class SendAudio(SendGeneric):
             return ({}, 0, trigger)
 
         params = utils.cleanup_params(params)
-
         params["caption"] = params["caption"] or None
 
-        format = "ogg" if send_as == "Voice" else "mp3" if send_as == "Audio" else "wav"
+        # 💡 FIX: Forzamos la extensión ogg para voz, y mp3 para Audio/File
+        format = "ogg" if send_as == "Voice" else "mp3"
 
         wav_bytes = utils.audio_to_wav_bytes(audio)
 
-        file_name = file_name or "audio"
+        # 💡 FIX: Comprimimos el archivo SIEMPRE antes de mandarlo
+        b = utils.convert_wav_bytes_ffmpeg(wav_bytes, format)
 
+        file_name = file_name or "audio"
         name = f"{file_name}.{format}"
 
         if send_as == "File":
             params["document"] = "attach://document"
-            message = bot("sendDocument", params=params, files={"document": (name, wav_bytes, utils.guess_mimetype(name))})
+            message = bot("sendDocument", params=params, files={"document": (name, b, utils.guess_mimetype(name))})
             return message, message["message_id"], trigger
 
         id = "audio" if send_as == "Audio" else "voice"
         params[id] = f"attach://{id}"
-
-        b = utils.convert_wav_bytes_ffmpeg(wav_bytes, "mp3" if send_as == "Audio" else "ogg")
 
         message = bot(f"send{id.capitalize()}", params=params, files={id: (name, b, utils.guess_mimetype(name))})
 
