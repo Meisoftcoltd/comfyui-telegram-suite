@@ -4,114 +4,114 @@ from .utils import UINT64_MAX
 
 bot = ("TELEGRAM_BOT", {
     "forceInput": True,
-    "tooltip": "Telegram bot instance"
+    "tooltip": "Instancia del bot de Telegram"
 })
 
 method_name = ("STRING", {
     "default": "getMe",
-    "tooltip": "The telegram bot api message to call. (case insensitive)"
+    "tooltip": "El mensaje de la API del bot de telegram a llamar. (insensible a mayúsculas)"
 })
 
 params = ("DICT", {
     "default": {},
-    "tooltip": "The method parameters."
+    "tooltip": "Los parámetros del método."
 })
 
 chat_id = ("INT", {
     "forceInput": True,
-    "tooltip": "Unique identifier for the target chat"
+    "tooltip": "Identificador único para el chat objetivo"
 })
 
 message_id = ("INT", {
     "forceInput": True,
-    "tooltip": "Unique Identifier of the message to edit"
+    "tooltip": "Identificador único del mensaje a editar"
 })
 
 trigger = ("*", {
     "forceInput": True,
-    "tooltip": "Optional trigger to enforce execution order"
+    "tooltip": "Disparador opcional para forzar el orden de ejecución"
 })
 
 text = ("STRING", {
     "multiline": True, 
     "default": "",
-    "tooltip": "Text of the message to be sent, 1-4096 characters after entities parsing"
+    "tooltip": "Texto del mensaje a enviar, 1-4096 caracteres después del análisis de entidades"
 })
 
 caption = ("STRING", {
     "multiline": True, 
     "default": "",
-    "tooltip": "Media caption, 0-1024 characters after entities parsing"
+    "tooltip": "Leyenda de los medios, 0-1024 caracteres después del análisis de entidades"
 })
 
 parse_mode = (["None", "HTML", "Markdown", "MarkdownV2"], {
-    "tooltip": "Mode for parsing entities in the photo caption. "
+    "tooltip": "Modo para el análisis de entidades en la leyenda de la foto. "
     "See https://core.telegram.org/bots/api#formatting-options for more details."
 })
 
 show_caption_above_media = ("BOOLEAN", {
     "default": False,
-    "tooltip": "Pass True, if the caption must be shown above the message media"
+    "tooltip": "Pasar True, si la leyenda debe mostrarse encima del medio del mensaje"
 })
 
 disable_notification = ("BOOLEAN", {
     "default": True,
-    "tooltip": "Sends the message silently. Users will receive a notification with no sound."
+    "tooltip": "Envía el mensaje silenciosamente. Los usuarios recibirán una notificación sin sonido."
 })
 
 has_spoiler = ("BOOLEAN", {
     "default": False,
-    "tooltip": "Pass True if the media needs to be covered with a spoiler animation"
+    "tooltip": "Pasar True si el medio necesita estar cubierto con una animación de spoiler"
 })
 
 protect_content = ("BOOLEAN", {
     "default": False,
-    "tooltip": "Protects the contents of the sent message from forwarding and saving"
+    "tooltip": "Protege el contenido del mensaje enviado de ser reenviado y guardado"
 })
 
 message_thread_id = ("INT", {
     "default": -1, 
     "min": -1, 
     "max": UINT64_MAX, 
-    "tooltip": "Unique identifier for the target message thread of the forum topic (-1 = None)"
+    "tooltip": "Identificador único para el hilo de mensaje objetivo del tema del foro (-1 = Ninguno)"
 })
 
 group = ("BOOLEAN", {
     "default": True,
-    "tooltip": "Pass True to send multiple media as media group"
+    "tooltip": "Pasar True para enviar múltiples medios como grupo de medios"
 })
 
 send_as_file = ("BOOLEAN", {
     "default": False,
-    "tooltip": "Pass True to send the media as file without compression"
+    "tooltip": "Pasar True para enviar el medio como archivo sin compresión"
 })
 
 image_formats = (["PNG", "WEBP", "JPG"], {
-    "tooltip": "image format"
+    "tooltip": "formato de imagen"
 })
 
 send_video_as = (["Animation", "Video", "File"], {
-    "tooltip": "How to send the video"
+    "tooltip": "Cómo enviar el video"
 })
 
 send_audio_as = (["Voice", "Audio", "File"], {
-    "tooltip": "How to send the audio"
+    "tooltip": "Cómo enviar el audio"
 })
 
 
 image = ["IMAGE", {
     "forceInput": True,
-    "tooltip": "the image(s) to send"
+    "tooltip": "la(s) imagen(es) a enviar"
 }]
 
 video = ("VHS_FILENAMES", {
     "forceInput": True,
-    "tooltip": "the video to send (VHS)"
+    "tooltip": "el video a enviar (VHS)"
 })
 
 audio = ("AUDIO", {
     "forceInput": True,
-    "tooltip": "the audio to send"
+    "tooltip": "el audio a enviar"
 })
 
 chat_action = ([
@@ -127,14 +127,14 @@ chat_action = ([
     "record_video_note",
     "upload_video_note",
 ], {
-    "tooltip": "Type of action to broadcast. "
-    "Choose one, depending on what the user is about to receive. "
+    "tooltip": "Tipo de acción a transmitir. "
+    "Elige uno, dependiendo de lo que el usuario vaya a recibir. "
 })
 
 def file_name(default: str):
     return ("STRING", {
         "default": default,
-        "tooltip": "the file name for this media"
+        "tooltip": "el nombre de archivo para este medio"
     })
 # Para los menús de botones
 buttons = ("STRING", {
@@ -155,5 +155,5 @@ menu_columns = ("INT", {
     "min": 1,
     "max": 8,
     "step": 1,
-    "tooltip": "Number of columns for the inline keyboard layout."
+    "tooltip": "Número de columnas para el diseño del teclado en línea."
 })

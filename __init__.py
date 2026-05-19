@@ -35,28 +35,28 @@ NODE_CLASS_MAPPINGS = {
 
 NODE_DISPLAY_NAME_MAPPINGS = {
     f"TelegramSuite_{k}": f"{v} 🔽" for k, v in {
-        "TelegramBot": "Telegram Bot",
-        "APIMethod": "API Method",
-        "SendMessage": "Send Message",
-        "SendTextAsFile": "Telegram Send Text As File",
-        "SendImage": "Send Image(s)",
-        "SendVideo": "Send Video",
-        "SendAudio": "Send Audio",
-        "SendDocument": "Send File (Document)",
-        "SendChatAction": "Send Chat Action",
+        "TelegramBot": "Bot de Telegram",
+        "APIMethod": "Método API",
+        "SendMessage": "Enviar Mensaje",
+        "SendTextAsFile": "Telegram Enviar Texto Como Archivo",
+        "SendImage": "Enviar Imagen(es)",
+        "SendVideo": "Enviar Video",
+        "SendAudio": "Enviar Audio",
+        "SendDocument": "Enviar Archivo (Documento)",
+        "SendChatAction": "Enviar Acción de Chat",
 
-        "EditMessageText": "Edit Message Text",
-        "EditMessageCaption": "Edit Message Caption",
-        "EditMessageImage": "Edit Message Image",
-        "EditMessageVideo": "Edit Message Video",
-        "EditMessageAudio": "Edit Message Audio",
+        "EditMessageText": "Editar Texto del Mensaje",
+        "EditMessageCaption": "Editar Leyenda del Mensaje",
+        "EditMessageImage": "Editar Imagen del Mensaje",
+        "EditMessageVideo": "Editar Video del Mensaje",
+        "EditMessageAudio": "Editar Audio del Mensaje",
 
-        "ParseJSON": "Parse JSON",
-        "WaitForMessage": "Wait For Message",
-        "WaitForMultipleFiles": "Wait For Multiple Files",
-        "SendMessageButtons": "Send Menu (Buttons)",
-        "WaitForCallbackQuery": "Wait For Button Click",
-        "WaitForTelegramImage": "Wait For Telegram Image",
+        "ParseJSON": "Analizar JSON",
+        "WaitForMessage": "Esperar Mensaje",
+        "WaitForMultipleFiles": "Esperar Múltiples Archivos",
+        "SendMessageButtons": "Enviar Menú (Botones)",
+        "WaitForCallbackQuery": "Esperar Clic de Botón",
+        "WaitForTelegramImage": "Esperar Imagen de Telegram",
 
         **converters.name_mapping
     }.items()
