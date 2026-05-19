@@ -867,6 +867,7 @@ class WaitForMessage:
                     video_file_id = data.get("video_file_id", "")
                     audio_file_id = data.get("audio_file_id", "")
                     document_file_id = data.get("document_file_id", "")
+                    original_file_name = data.get("file_name", "")
 
                     has_text = bool(text)
                     has_photo = bool(photo_file_id)
@@ -889,19 +890,22 @@ class WaitForMessage:
                     if has_photo and filter in ["All", "Photo"]:
                         b, name = bot.download_file(photo_file_id)
                         image = utils.bytes_to_image(b)
-                        file_name_out = name if name else f"photo_{int(time.time())}.jpg"
+                        name = original_file_name if original_file_name else (name if name else f"photo_{int(time.time())}.jpg")
+                        file_name_out = name
 
                     if has_video and filter in ["All", "Video"]:
                         b, name = bot.download_file(video_file_id)
+                        name = original_file_name if original_file_name else (name if name else f"video_{int(time.time())}.mp4")
                         temp_path = utils.get_temp_path(name)
                         os.makedirs(os.path.dirname(temp_path), exist_ok=True)
                         with open(temp_path, "wb") as f:
                             f.write(b)
                         video_path = temp_path
-                        file_name_out = name if name else f"video_{int(time.time())}.mp4"
+                        file_name_out = name
 
                     if has_audio and filter in ["All", "Audio"]:
                         b, name = bot.download_file(audio_file_id)
+                        name = original_file_name if original_file_name else (name if name else f"audio_{int(time.time())}.ogg")
                         temp_path = utils.get_temp_path(name)
                         os.makedirs(os.path.dirname(temp_path), exist_ok=True)
                         with open(temp_path, "wb") as f:
@@ -912,17 +916,18 @@ class WaitForMessage:
                             audio_dict = {"waveform": waveform.unsqueeze(0), "sample_rate": sample_rate}
                         except Exception as e:
                             utils.log(f"❌ Error loading audio: {e}")
-                        file_name_out = name if name else f"audio_{int(time.time())}.ogg"
+                        file_name_out = name
 
                     if has_document and filter in ["All", "Document"]:
                         b, name = bot.download_file(document_file_id)
+                        name = original_file_name if original_file_name else (name if name else f"document_{int(time.time())}")
                         temp_path = utils.get_temp_path(name)
                         os.makedirs(os.path.dirname(temp_path), exist_ok=True)
                         with open(temp_path, "wb") as f:
                             f.write(b)
                         document_path = temp_path
 
-                        file_name_out = name if name else f"document_{int(time.time())}"
+                        file_name_out = name
                         # 🧠 EXTRAER TEXTO DEL DOCUMENTO
                         extracted = extract_text_from_document(document_path)
                         if extracted:
@@ -1114,6 +1119,7 @@ class WaitForMultipleFiles:
                     video_file_id = data.get("video_file_id", "")
                     audio_file_id = data.get("audio_file_id", "")
                     document_file_id = data.get("document_file_id", "")
+                    original_file_name = data.get("file_name", "")
 
                     has_photo = bool(photo_file_id)
                     has_video = bool(video_file_id)
@@ -1139,7 +1145,7 @@ class WaitForMultipleFiles:
 
                     if has_photo and filter in ["All", "Photo"]:
                         b, name = bot.download_file(photo_file_id)
-                        name = name if name else f"photo_{ts}.jpg"
+                        name = original_file_name if original_file_name else (name if name else f"photo_{ts}.jpg")
                         temp_path = os.path.join(out_folder_path, name)
                         with open(temp_path, "wb") as f:
                             f.write(b)
@@ -1147,7 +1153,7 @@ class WaitForMultipleFiles:
 
                     if has_video and filter in ["All", "Video"]:
                         b, name = bot.download_file(video_file_id)
-                        name = name if name else f"video_{ts}.mp4"
+                        name = original_file_name if original_file_name else (name if name else f"video_{ts}.mp4")
                         temp_path = os.path.join(out_folder_path, name)
                         with open(temp_path, "wb") as f:
                             f.write(b)
@@ -1155,7 +1161,7 @@ class WaitForMultipleFiles:
 
                     if has_audio and filter in ["All", "Audio"]:
                         b, name = bot.download_file(audio_file_id)
-                        name = name if name else f"audio_{ts}.ogg"
+                        name = original_file_name if original_file_name else (name if name else f"audio_{ts}.ogg")
                         temp_path = os.path.join(out_folder_path, name)
                         with open(temp_path, "wb") as f:
                             f.write(b)
@@ -1163,7 +1169,7 @@ class WaitForMultipleFiles:
 
                     if has_document and filter in ["All", "Document"]:
                         b, name = bot.download_file(document_file_id)
-                        name = name if name else f"document_{ts}"
+                        name = original_file_name if original_file_name else (name if name else f"document_{ts}")
                         temp_path = os.path.join(out_folder_path, name)
                         with open(temp_path, "wb") as f:
                             f.write(b)
