@@ -15,7 +15,7 @@ UINT64_MAX = 9223372036854775807
 
 USER_DIR = Path.cwd() / "user" / "default"
 
-_CATEGORY = "Telegram Suite 🔽/4. ⚙️ Utils"
+_CATEGORY = "Telegram Suite 🔽/4. ⚙️ Utilidades"
 
 class Chat(TypedDict):
     chat_id: int
@@ -73,18 +73,18 @@ def guess_mimetype(file_name: str) -> str:
 
 def get_temp_path(name: str) -> str:
     """
-    Sanitizes a filename and returns a safe path within the 'temp' directory.
-    Prevents path traversal by ensuring the result is always inside 'temp'.
+    Sanea un nombre de archivo y devuelve una ruta segura dentro del directorio 'temp'.
+    Previene el salto de ruta asegurando que el resultado esté siempre dentro de 'temp'.
     """
-    # 1. Basic sanitization of path separators
+    # 1. Saneamiento básico de separadores de ruta
     clean_name = os.path.basename(name.replace("\\", os.sep))
 
-    # 2. Prevent special names that could still escape or be invalid
+    # 2. Prevenir nombres especiales que aún podrían escapar o ser inválidos
     if clean_name in [".", "..", ""]:
         import uuid
         clean_name = f"file_{uuid.uuid4().hex[:8]}"
 
-    # 3. Join with absolute temp directory
+    # 3. Unir con el directorio temporal absoluto
     return os.path.join(os.getcwd(), "temp", clean_name)
 
 def images_to_bytes(images, format="PNG") -> list[bytes]:
@@ -138,8 +138,8 @@ def convert_wav_bytes_ffmpeg(input_bytes: bytes, output_format: str = "mp3") -> 
     ]
 
     if output_format == "ogg":
-        # Telegram requires Opus in an Ogg container (f=opus).
-        # We use libopus explicitly to ensure compatibility.
+        # Telegram requiere Opus en un contenedor Ogg (f=opus).
+        # Usamos libopus explícitamente para asegurar la compatibilidad.
         cmd += ["-acodec", "libopus", "-f", "opus"]
     else:
         cmd += ["-f", output_format]

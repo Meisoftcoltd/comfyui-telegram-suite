@@ -1,7 +1,7 @@
 from pathlib import Path
 
-# This script is for automatically generate the converters.py file.
-# Add more types here if needed.
+# Este script es para generar automáticamente el archivo converters.py.
+# Agrega más tipos aquí si es necesario.
 TYPES = [
     "INT",
     "FLOAT",
@@ -28,7 +28,7 @@ class AnyToX:
         }
 
     FUNCTION = "convert"
-    CATEGORY = "Telegram Suite 🔽/converters"
+    CATEGORY = "Telegram Suite 🔽/convertidores"
 
     def convert(self, any):
         return (any,)
@@ -122,7 +122,7 @@ class {t}ToAny:
             }},
         }}
     FUNCTION = "convert"
-    CATEGORY = "Telegram Suite 🔽/converters"
+    CATEGORY = "Telegram Suite 🔽/convertidores"
 
     RETURN_TYPES = ("*",)
     RETURN_NAMES = ("any",)
@@ -140,7 +140,7 @@ class InvertBOOLEAN:
             },
         }
     FUNCTION = "invert"
-    CATEGORY = "Telegram Suite 🔽/converters"
+    CATEGORY = "Telegram Suite 🔽/convertidores"
 
     RETURN_TYPES = ("BOOLEAN",)
     RETURN_NAMES = ("BOOLEAN",)

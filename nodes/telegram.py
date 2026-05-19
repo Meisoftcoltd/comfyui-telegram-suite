@@ -16,7 +16,7 @@ import httpx
 from . import utils
 from . import inputs
 
-# prevent httpx from logging the token
+# prevenir que httpx registre el token
 logger = logging.getLogger("httpx").setLevel(logging.CRITICAL)
 
 debug = True
@@ -37,10 +37,10 @@ async def n8n_webhook(request):
     except Exception as e:
         return web.json_response({"status": "error", "message": str(e)}, status=400)
 
-_CAT_SEND = "Telegram Suite 🔽/1. 📤 Send"
-_CAT_RECEIVE = "Telegram Suite 🔽/2. 📥 Receive"
-_CAT_EDIT = "Telegram Suite 🔽/3. ✏️ Edit"
-_CAT_UTILS = "Telegram Suite 🔽/4. ⚙️ Utils"
+_CAT_SEND = "Telegram Suite 🔽/1. 📤 Enviar"
+_CAT_RECEIVE = "Telegram Suite 🔽/2. 📥 Recibir"
+_CAT_EDIT = "Telegram Suite 🔽/3. ✏️ Editar"
+_CAT_UTILS = "Telegram Suite 🔽/4. ⚙️ Utilidades"
 DEFAULT_API_URL = "https://api.telegram.org"
 
 config = utils.load_config()
@@ -58,17 +58,17 @@ class TelegramBot:
         return {
             "required": {
                 "bot": (list(config.get("bots", {}).keys()), {
-                    "tooltip": "Select your telegram bot.\n"
+                    "tooltip": "Selecciona tu bot de telegram.\n"
                     f"{utils.USER_DIR}/telegram-suite/config.json"
                 }),
             },
             "optional": {
                 "chat": (list(config.get("chats", {}).keys()), {
-                    "tooltip": "Select your telegram chat.\n"
+                    "tooltip": "Selecciona tu chat de telegram.\n"
                     f"{utils.USER_DIR}/telegram-suite/config.json"
                 }),
                 "api_url": (api_urls, {
-                    "tooltip": "The api url to use if you are using your own telegram bot api server.\n"
+                    "tooltip": "La url de la api a usar si estás usando tu propio servidor de api de bot de telegram.\n"
                     f"{utils.USER_DIR}/telegram-suite/config.json\n"
                     "Eg. 'api_url': 'http://localhost:8081'"
                 })
@@ -95,7 +95,7 @@ class TelegramBot:
 
         target_chat: int | dict = config["chats"].get(chat, 0) # type: ignore
 
-        # TODO: maybe implement topics in config (needs dynamic changing of the node)
+        # TODO: tal vez implementar temas en la configuración (necesita cambio dinámico del nodo)
         topics = {}
         if isinstance(target_chat, dict):
             chat_id = target_chat["chat_id"]
@@ -306,7 +306,7 @@ class SendImage(SendGeneric):
         images_bytes = utils.images_to_bytes(IMAGE, format)
 
         if len(images_bytes) == 1:
-            # Single Image
+            # Imagen única
             image_bytes = images_bytes[0]
             params[id] = f"attach://{id}"
             file_name = file_name or "image"
@@ -322,7 +322,7 @@ class SendImage(SendGeneric):
             file_name = file_name or "image"
             mimetype = utils.guess_mimetype(f"image.{format.lower()}")
             if group:
-                # Multiple images - send as media group
+                # Múltiples imágenes - enviar como grupo de medios
                 media = []
                 files = {}
                 for i, b in enumerate(images_bytes):
@@ -355,7 +355,7 @@ class SendImage(SendGeneric):
                 return messages[-1], messages[-1]["message_id"], trigger
 
             else:
-                # Multiple images - send individually
+                # Múltiples imágenes - enviar individualmente
                 messages = []
                 for index, image_bytes in enumerate(images_bytes):
                     params[id] = f"attach://{id}"
@@ -496,7 +496,7 @@ class SendDocument(SendGeneric):
             "required": {
                 "bot": inputs.bot,
                 "chat_id": inputs.chat_id,
-                "document": ("STRING", {"forceInput": True, "tooltip": "Absolute path to the document/file to send"}),
+                "document": ("STRING", {"forceInput": True, "tooltip": "Ruta absoluta al documento/archivo a enviar"}),
                 "caption": inputs.caption,
                 "parse_mode": inputs.parse_mode,
                 "disable_notification": inputs.disable_notification,
@@ -821,8 +821,8 @@ class WaitForMessage:
             "required": {
                 "bot": inputs.bot,
                 "filter": inputs.update_type,
-                "mode": (["long_polling", "n8n_webhook"], {"default": "long_polling", "tooltip": "Use n8n_webhook if sharing the bot token with n8n."}),
-                "timeout": ("INT", {"default": 600, "min": 10, "max": 3600, "step": 1, "tooltip": "Max wait time in seconds"}),
+                "mode": (["long_polling", "n8n_webhook"], {"default": "long_polling", "tooltip": "Usa n8n_webhook si compartes el token del bot con n8n."}),
+                "timeout": ("INT", {"default": 600, "min": 10, "max": 3600, "step": 1, "tooltip": "Tiempo máximo de espera en segundos"}),
             },
             "optional": {
                 "trigger": inputs.trigger,
@@ -987,7 +987,7 @@ class WaitForMessage:
                         if has_video and filter in ["All", "Video"]:
                             file_id = msg["video"]["file_id"]
                             b, name = bot.download_file(file_id)
-                            # override default name if exists in video object
+                            # anular el nombre por defecto si existe en el objeto de video
                             name = msg["video"].get("file_name", name)
                             temp_path = utils.get_temp_path(name)
                             os.makedirs(os.path.dirname(temp_path), exist_ok=True)
@@ -1051,8 +1051,8 @@ class WaitForMultipleFiles:
             "required": {
                 "bot": inputs.bot,
                 "filter": inputs.update_type,
-                "mode": (["long_polling", "n8n_webhook"], {"default": "long_polling", "tooltip": "Use n8n_webhook if sharing the bot token with n8n."}),
-                "timeout": ("INT", {"default": 600, "min": 10, "max": 3600, "step": 1, "tooltip": "Max wait time in seconds for the first file"}),
+                "mode": (["long_polling", "n8n_webhook"], {"default": "long_polling", "tooltip": "Usa n8n_webhook si compartes el token del bot con n8n."}),
+                "timeout": ("INT", {"default": 600, "min": 10, "max": 3600, "step": 1, "tooltip": "Tiempo máximo de espera en segundos para el primer archivo"}),
             },
             "optional": {
                 "trigger": inputs.trigger,
@@ -1098,12 +1098,12 @@ class WaitForMultipleFiles:
             while True:
                 current_time = time.time()
 
-                # Check for timeout before first file
+                # Comprobar tiempo de espera antes del primer archivo
                 if not first_file_received_time and (current_time - start_time > timeout):
                     utils.log("❌ Timeout: No message received from n8n.")
                     return ("", "", 0, trigger)
 
-                # Check for buffer expiration after first file
+                # Comprobar caducidad del búfer después del primer archivo
                 if first_file_received_time and (current_time - first_file_received_time > buffer_time):
                     break
 
@@ -1127,7 +1127,7 @@ class WaitForMultipleFiles:
 
                     if not (has_photo or has_video or has_audio or has_document): continue
 
-                    # File passed filter, we can start the buffer if not started
+                    # El archivo pasó el filtro, podemos iniciar el búfer si no ha comenzado
                     if not first_file_received_time:
                         first_file_received_time = time.time()
                         os.makedirs(out_folder_path, exist_ok=True)
@@ -1179,12 +1179,12 @@ class WaitForMultipleFiles:
             while True:
                 current_time = time.time()
 
-                # Check for timeout before first file
+                # Comprobar tiempo de espera antes del primer archivo
                 if not first_file_received_time and (current_time - start_time > timeout):
                     utils.log("❌ Timeout: No direct messages in Telegram.")
                     return ("", "", 0, trigger)
 
-                # Check for buffer expiration after first file
+                # Comprobar caducidad del búfer después del primer archivo
                 if first_file_received_time and (current_time - first_file_received_time > buffer_time):
                     break
 
@@ -1212,7 +1212,7 @@ class WaitForMultipleFiles:
 
                         if not (has_photo or has_video or has_audio or has_document): continue
 
-                        # File passed filter, we can start the buffer if not started
+                        # El archivo pasó el filtro, podemos iniciar el búfer si no ha comenzado
                         if not first_file_received_time:
                             first_file_received_time = time.time()
                             os.makedirs(out_folder_path, exist_ok=True)

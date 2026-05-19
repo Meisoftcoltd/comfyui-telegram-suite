@@ -9,7 +9,7 @@ class AnyToX:
         }
 
     FUNCTION = "convert"
-    CATEGORY = "Telegram Suite 🔽/converters"
+    CATEGORY = "Telegram Suite 🔽/convertidores"
 
     def convert(self, any):
         return (any,)
@@ -40,7 +40,7 @@ class INTToAny:
             },
         }
     FUNCTION = "convert"
-    CATEGORY = "Telegram Suite 🔽/converters"
+    CATEGORY = "Telegram Suite 🔽/convertidores"
 
     RETURN_TYPES = ("*",)
     RETURN_NAMES = ("any",)
@@ -72,7 +72,7 @@ class FLOATToAny:
             },
         }
     FUNCTION = "convert"
-    CATEGORY = "Telegram Suite 🔽/converters"
+    CATEGORY = "Telegram Suite 🔽/convertidores"
 
     RETURN_TYPES = ("*",)
     RETURN_NAMES = ("any",)
@@ -101,7 +101,7 @@ class BOOLEANToAny:
             },
         }
     FUNCTION = "convert"
-    CATEGORY = "Telegram Suite 🔽/converters"
+    CATEGORY = "Telegram Suite 🔽/convertidores"
 
     RETURN_TYPES = ("*",)
     RETURN_NAMES = ("any",)
@@ -128,7 +128,7 @@ class STRINGToAny:
             },
         }
     FUNCTION = "convert"
-    CATEGORY = "Telegram Suite 🔽/converters"
+    CATEGORY = "Telegram Suite 🔽/convertidores"
 
     RETURN_TYPES = ("*",)
     RETURN_NAMES = ("any",)
@@ -149,7 +149,7 @@ class DICTToAny:
             },
         }
     FUNCTION = "convert"
-    CATEGORY = "Telegram Suite 🔽/converters"
+    CATEGORY = "Telegram Suite 🔽/convertidores"
 
     RETURN_TYPES = ("*",)
     RETURN_NAMES = ("any",)
@@ -170,7 +170,7 @@ class MODELToAny:
             },
         }
     FUNCTION = "convert"
-    CATEGORY = "Telegram Suite 🔽/converters"
+    CATEGORY = "Telegram Suite 🔽/convertidores"
 
     RETURN_TYPES = ("*",)
     RETURN_NAMES = ("any",)
@@ -191,7 +191,7 @@ class CLIPToAny:
             },
         }
     FUNCTION = "convert"
-    CATEGORY = "Telegram Suite 🔽/converters"
+    CATEGORY = "Telegram Suite 🔽/convertidores"
 
     RETURN_TYPES = ("*",)
     RETURN_NAMES = ("any",)
@@ -212,7 +212,7 @@ class VAEToAny:
             },
         }
     FUNCTION = "convert"
-    CATEGORY = "Telegram Suite 🔽/converters"
+    CATEGORY = "Telegram Suite 🔽/convertidores"
 
     RETURN_TYPES = ("*",)
     RETURN_NAMES = ("any",)
@@ -233,7 +233,7 @@ class IMAGEToAny:
             },
         }
     FUNCTION = "convert"
-    CATEGORY = "Telegram Suite 🔽/converters"
+    CATEGORY = "Telegram Suite 🔽/convertidores"
 
     RETURN_TYPES = ("*",)
     RETURN_NAMES = ("any",)
@@ -254,7 +254,7 @@ class AUDIOToAny:
             },
         }
     FUNCTION = "convert"
-    CATEGORY = "Telegram Suite 🔽/converters"
+    CATEGORY = "Telegram Suite 🔽/convertidores"
 
     RETURN_TYPES = ("*",)
     RETURN_NAMES = ("any",)
@@ -275,7 +275,7 @@ class LATENTToAny:
             },
         }
     FUNCTION = "convert"
-    CATEGORY = "Telegram Suite 🔽/converters"
+    CATEGORY = "Telegram Suite 🔽/convertidores"
 
     RETURN_TYPES = ("*",)
     RETURN_NAMES = ("any",)
@@ -292,7 +292,7 @@ class InvertBOOLEAN:
             },
         }
     FUNCTION = "invert"
-    CATEGORY = "Telegram Suite 🔽/converters"
+    CATEGORY = "Telegram Suite 🔽/convertidores"
 
     RETURN_TYPES = ("BOOLEAN",)
     RETURN_NAMES = ("BOOLEAN",)
