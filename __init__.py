@@ -3,6 +3,7 @@ from colorama import Fore
 from .nodes import telegram
 from .nodes import utils
 from .nodes import converters
+from .nodes import tools
 
 NODE_CLASS_MAPPINGS = {
     f"TelegramSuite_{k}": v for k, v in {
@@ -28,6 +29,7 @@ NODE_CLASS_MAPPINGS = {
         "SendMessageButtons": telegram.SendMessageButtons,
         "WaitForCallbackQuery": telegram.WaitForCallbackQuery,
         "WaitForTelegramImage": telegram.WaitForTelegramImage,
+        "BatchTextFileReader": tools.BatchTextFileReader,
 
         **converters.type_mapping
     }.items()
@@ -57,6 +59,7 @@ NODE_DISPLAY_NAME_MAPPINGS = {
         "SendMessageButtons": "Enviar Menú (Botones)",
         "WaitForCallbackQuery": "Esperar Clic de Botón",
         "WaitForTelegramImage": "Esperar Imagen de Telegram",
+        "BatchTextFileReader": "Batch Text File Reader 🔽",
 
         **converters.name_mapping
     }.items()
