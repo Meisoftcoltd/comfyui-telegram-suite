@@ -1087,8 +1087,8 @@ class WaitForMultipleFiles:
             return TELEGRAM_INTERNAL_CACHE[unique_id]
 
         start_time = time.time()
-        buffer_time = 3.0
-        first_file_received_time = None
+        buffer_time = 20.0
+        last_file_received_time = None
 
         import uuid
         folder_id = uuid.uuid4().hex
@@ -1104,12 +1104,12 @@ class WaitForMultipleFiles:
                 current_time = time.time()
 
                 # Comprobar tiempo de espera antes del primer archivo
-                if not first_file_received_time and (current_time - start_time > timeout):
+                if not last_file_received_time and (current_time - start_time > timeout):
                     utils.log("❌ Timeout: No message received from n8n.")
                     return ("", "", 0, trigger)
 
                 # Comprobar caducidad del búfer después del primer archivo
-                if first_file_received_time and (current_time - first_file_received_time > buffer_time):
+                if last_file_received_time and (current_time - last_file_received_time > buffer_time):
                     break
 
                 if len(N8N_WEBHOOK_MAILBOX) > 0:
@@ -1134,10 +1134,10 @@ class WaitForMultipleFiles:
                     if not (has_photo or has_video or has_audio or has_document): continue
 
                     # El archivo pasó el filtro, podemos iniciar el búfer si no ha comenzado
-                    if not first_file_received_time:
-                        first_file_received_time = time.time()
+                    if not last_file_received_time:
+                        last_file_received_time = time.time()
                         os.makedirs(out_folder_path, exist_ok=True)
-                        utils.log(f"✅ First file received. Starting 3s buffer...")
+                        utils.log(f"✅ First file received. Starting 20s buffer...")
 
                     ts = int(time.time() * 1000)
                     media_group_id = data.get("media_group_id", "")
@@ -1150,6 +1150,7 @@ class WaitForMultipleFiles:
                         with open(temp_path, "wb") as f:
                             f.write(b)
                         files_collected.append(name)
+                        last_file_received_time = time.time()
 
                     if has_video and filter in ["All", "Video"]:
                         b, name = bot.download_file(video_file_id)
@@ -1158,6 +1159,7 @@ class WaitForMultipleFiles:
                         with open(temp_path, "wb") as f:
                             f.write(b)
                         files_collected.append(name)
+                        last_file_received_time = time.time()
 
                     if has_audio and filter in ["All", "Audio"]:
                         b, name = bot.download_file(audio_file_id)
@@ -1166,6 +1168,7 @@ class WaitForMultipleFiles:
                         with open(temp_path, "wb") as f:
                             f.write(b)
                         files_collected.append(name)
+                        last_file_received_time = time.time()
 
                     if has_document and filter in ["All", "Document"]:
                         b, name = bot.download_file(document_file_id)
@@ -1174,6 +1177,7 @@ class WaitForMultipleFiles:
                         with open(temp_path, "wb") as f:
                             f.write(b)
                         files_collected.append(name)
+                        last_file_received_time = time.time()
 
                 time.sleep(0.1)
 
@@ -1186,15 +1190,15 @@ class WaitForMultipleFiles:
                 current_time = time.time()
 
                 # Comprobar tiempo de espera antes del primer archivo
-                if not first_file_received_time and (current_time - start_time > timeout):
+                if not last_file_received_time and (current_time - start_time > timeout):
                     utils.log("❌ Timeout: No direct messages in Telegram.")
                     return ("", "", 0, trigger)
 
                 # Comprobar caducidad del búfer después del primer archivo
-                if first_file_received_time and (current_time - first_file_received_time > buffer_time):
+                if last_file_received_time and (current_time - last_file_received_time > buffer_time):
                     break
 
-                params = {"timeout": 30 if not first_file_received_time else 1, "allowed_updates": ["message"]}
+                params = {"timeout": 30 if not last_file_received_time else 1, "allowed_updates": ["message"]}
                 if next_offset: params["offset"] = next_offset
 
                 updates = bot("getUpdates", params=params)
@@ -1219,10 +1223,10 @@ class WaitForMultipleFiles:
                         if not (has_photo or has_video or has_audio or has_document): continue
 
                         # El archivo pasó el filtro, podemos iniciar el búfer si no ha comenzado
-                        if not first_file_received_time:
-                            first_file_received_time = time.time()
+                        if not last_file_received_time:
+                            last_file_received_time = time.time()
                             os.makedirs(out_folder_path, exist_ok=True)
-                            utils.log(f"✅ First file received. Starting 3s buffer...")
+                            utils.log(f"✅ First file received. Starting 20s buffer...")
 
                         msg_id = msg.get("message_id", int(time.time()))
                         media_group_id = msg.get("media_group_id", "")
@@ -1236,6 +1240,7 @@ class WaitForMultipleFiles:
                             with open(temp_path, "wb") as f:
                                 f.write(b)
                             files_collected.append(name)
+                            last_file_received_time = time.time()
 
                         if has_video and filter in ["All", "Video"]:
                             file_id = msg["video"]["file_id"]
@@ -1246,6 +1251,7 @@ class WaitForMultipleFiles:
                             with open(temp_path, "wb") as f:
                                 f.write(b)
                             files_collected.append(name)
+                            last_file_received_time = time.time()
 
                         if has_audio and filter in ["All", "Audio"]:
                             audio_obj = msg.get("audio", msg.get("voice"))
@@ -1258,6 +1264,7 @@ class WaitForMultipleFiles:
                             with open(temp_path, "wb") as f:
                                 f.write(b)
                             files_collected.append(name)
+                            last_file_received_time = time.time()
 
                         if has_document and filter in ["All", "Document"]:
                             file_id = msg["document"]["file_id"]
@@ -1268,6 +1275,7 @@ class WaitForMultipleFiles:
                             with open(temp_path, "wb") as f:
                                 f.write(b)
                             files_collected.append(name)
+                            last_file_received_time = time.time()
 
                 time.sleep(0.1)
 
