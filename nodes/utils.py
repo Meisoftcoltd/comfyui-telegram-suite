@@ -194,8 +194,8 @@ class BatchTextFileReader:
             }
         }
 
-    RETURN_TYPES = ("STRING", "INT")
-    RETURN_NAMES = ("text_list", "file_count")
+    RETURN_TYPES = ("STRING", "STRING", "INT")
+    RETURN_NAMES = ("text_list", "file_names", "file_count")
     FUNCTION = "read_files"
     CATEGORY = _CATEGORY
 
@@ -207,17 +207,18 @@ class BatchTextFileReader:
 
         if not folder_path or not os.path.exists(folder_path):
             _log(f"⚠️ [BatchTextFileReader] Carpeta no válida: {folder_path}")
-            return ([""], 0)
+            return ([""], [""], 0)
 
-        # Filtrar solo txt y ordenar alfabéticamente
         files = sorted([f for f in os.listdir(folder_path) if f.lower().endswith('.txt')])
 
         texts = []
+        valid_files = []
         for f in files:
             file_path = os.path.join(folder_path, f)
             try:
                 with open(file_path, 'r', encoding='utf-8') as file:
                     texts.append(file.read().strip())
+                    valid_files.append(f)
                 _log(f"   -> 📄 Leído: {f}")
             except Exception as e:
                 _log(f"   -> ❌ Error leyendo {f}: {e}")
@@ -225,7 +226,8 @@ class BatchTextFileReader:
         if not texts:
             _log("⚠️ [BatchTextFileReader] No se encontraron archivos .txt en la carpeta.")
             texts = [""]
+            valid_files = [""]
 
         _log(f"✅ [BatchTextFileReader] {len(texts)} archivos cargados con éxito.")
 
-        return (texts, len(texts))
+        return (texts, valid_files, len(texts))
