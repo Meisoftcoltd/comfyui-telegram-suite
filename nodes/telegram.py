@@ -941,6 +941,7 @@ class WaitForMessage:
 
                     utils.log(f"✅ [n8n] Message processed for chat {chat_id}")
                     result = (text, image, video_path, chat_id, trigger, audio_dict, document_path, file_name_out)
+                    idx = current_loop_index[0] if isinstance(current_loop_index, list) else current_loop_index
                     if idx == 0:
                         TELEGRAM_INTERNAL_CACHE[unique_id] = result
                     return result
@@ -1044,6 +1045,7 @@ class WaitForMessage:
 
                         utils.log(f"✅ [Polling] Message captured from chat {chat_id}")
                         result = (text, image, video_path, chat_id, trigger, audio_dict, document_path, file_name_out)
+                        idx = current_loop_index[0] if isinstance(current_loop_index, list) else current_loop_index
                         if idx == 0:
                             TELEGRAM_INTERNAL_CACHE[unique_id] = result
                         return result
@@ -1289,6 +1291,7 @@ class WaitForMultipleFiles:
 
         result = (out_folder_path if files_collected else "", file_names_str, len(files_collected), trigger)
 
+        idx = current_loop_index[0] if isinstance(current_loop_index, list) else current_loop_index
         if idx == 0:
             TELEGRAM_INTERNAL_CACHE[unique_id] = result
         return result
@@ -1394,6 +1397,7 @@ class WaitForTelegramImage:
                             image = utils.bytes_to_image(b)
                             mask = torch.ones((1, image.shape[1], image.shape[2]))
                             result = (image, mask, trigger)
+                            idx = current_loop_index[0] if isinstance(current_loop_index, list) else current_loop_index
                             if idx == 0:
                                 TELEGRAM_INTERNAL_CACHE[unique_id] = result
                             return result
@@ -1429,6 +1433,7 @@ class WaitForTelegramImage:
                             image = utils.bytes_to_image(b)
                             mask = torch.ones((1, image.shape[1], image.shape[2]))
                             result = (image, mask, trigger)
+                            idx = current_loop_index[0] if isinstance(current_loop_index, list) else current_loop_index
                             if idx == 0:
                                 TELEGRAM_INTERNAL_CACHE[unique_id] = result
                             return result
@@ -1486,6 +1491,7 @@ class WaitForCallbackQuery:
                     chat_id = data.get("chat_id", 0)
                     utils.log(f"✅ [n8n] Clic recibido: {button_data}")
                     result = (button_data, chat_id, data, trigger)
+                    idx = current_loop_index[0] if isinstance(current_loop_index, list) else current_loop_index
                     if idx == 0:
                         TELEGRAM_INTERNAL_CACHE[unique_id] = result
                     return result
@@ -1516,6 +1522,7 @@ class WaitForCallbackQuery:
                             bot("answerCallbackQuery", params={"callback_query_id": query["id"]})
                             utils.log(f"🔘 [Polling] Clic detectado: {data}")
                             result = (data, chat_id, query, trigger)
+                            idx = current_loop_index[0] if isinstance(current_loop_index, list) else current_loop_index
                             if idx == 0:
                                 TELEGRAM_INTERNAL_CACHE[unique_id] = result
                             return result
