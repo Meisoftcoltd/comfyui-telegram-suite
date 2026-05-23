@@ -157,3 +157,8 @@ menu_columns = ("INT", {
     "step": 1,
     "tooltip": "Número de columnas para el diseño del teclado en línea."
 })
+
+loop_mode = (["Ciclo 0 (Cada archivo)", "Solo Inicio de Lote", "Siempre"], {
+    "default": "Ciclo 0 (Cada archivo)",
+    "tooltip": "Controla cuándo se ejecuta este nodo dentro de un bucle secuencial o lote."
+})

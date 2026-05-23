@@ -207,15 +207,16 @@ class SendMessage(SendGeneric):
                 "trigger": inputs.trigger,
                 "active": ("BOOLEAN", {"default": True, "forceInput": False}),
                 "current_loop_index": ("INT", {"default": 0, "forceInput": True}),
+                "loop_mode": inputs.loop_mode,
             }
         }
 
     FUNCTION = "send_message"
 
-    def send_message(self, bot: TelegramBot, trigger=None, active=True, current_loop_index=0, **params):
-        idx = current_loop_index[0] if isinstance(current_loop_index, list) else current_loop_index
-        if not active or idx > 0:
-            utils.log(f"🔇 [{self.__class__.__name__}] Silenciado por control de bucle (active=False o ciclo > 0).")
+    def send_message(self, bot: TelegramBot, trigger=None, active=True, current_loop_index=0, loop_mode="Ciclo 0 (Cada archivo)", **params):
+        if utils.should_silence(active, current_loop_index, loop_mode):
+            utils.log(f"🔇 [SendMessage] Silenciado por control de bucle ({loop_mode}).")
+
             return ({}, 0, trigger)
 
         params = utils.cleanup_params(params)
@@ -238,15 +239,16 @@ class SendTextAsFile(SendGeneric):
                 "trigger": inputs.trigger,
                 "active": ("BOOLEAN", {"default": True, "forceInput": False}),
                 "current_loop_index": ("INT", {"default": 0, "forceInput": True}),
+                "loop_mode": inputs.loop_mode,
             }
         }
 
     FUNCTION = "send_text_as_file"
 
-    def send_text_as_file(self, bot: TelegramBot, text, filename, trigger=None, active=True, current_loop_index=0, **params):
-        idx = current_loop_index[0] if isinstance(current_loop_index, list) else current_loop_index
-        if not active or idx > 0:
-            utils.log(f"🔇 [{self.__class__.__name__}] Silenciado por control de bucle (active=False o ciclo > 0).")
+    def send_text_as_file(self, bot: TelegramBot, text, filename, trigger=None, active=True, current_loop_index=0, loop_mode="Ciclo 0 (Cada archivo)", **params):
+        if utils.should_silence(active, current_loop_index, loop_mode):
+            utils.log(f"🔇 [SendTextAsFile] Silenciado por control de bucle ({loop_mode}).")
+
             return ({}, 0, trigger)
 
         params = utils.cleanup_params(params)
@@ -288,15 +290,16 @@ class SendImage(SendGeneric):
                 "trigger": inputs.trigger,
                 "active": ("BOOLEAN", {"default": True, "forceInput": False}),
                 "current_loop_index": ("INT", {"default": 0, "forceInput": True}),
+                "loop_mode": inputs.loop_mode,
             }
         }
 
     FUNCTION = "send_photo"
 
-    def send_photo(self, bot: TelegramBot, IMAGE, group, send_as_file, file_name, format, trigger=None, active=True, current_loop_index=0, **params):
-        idx = current_loop_index[0] if isinstance(current_loop_index, list) else current_loop_index
-        if not active or idx > 0:
-            utils.log(f"🔇 [{self.__class__.__name__}] Silenciado por control de bucle (active=False o ciclo > 0).")
+    def send_photo(self, bot: TelegramBot, IMAGE, group, send_as_file, file_name, format, trigger=None, active=True, current_loop_index=0, loop_mode="Ciclo 0 (Cada archivo)", **params):
+        if utils.should_silence(active, current_loop_index, loop_mode):
+            utils.log(f"🔇 [SendImage] Silenciado por control de bucle ({loop_mode}).")
+
             return ({}, 0, trigger)
 
         id = "document" if send_as_file else "photo"
@@ -394,15 +397,16 @@ class SendVideo(SendGeneric):
                 "trigger": inputs.trigger,
                 "active": ("BOOLEAN", {"default": True, "forceInput": False}),
                 "current_loop_index": ("INT", {"default": 0, "forceInput": True}),
+                "loop_mode": inputs.loop_mode,
             }
         }
 
     FUNCTION = "send_video"
 
-    def send_video(self, bot: TelegramBot, video, send_as, trigger=None, active=True, current_loop_index=0, **params):
-        idx = current_loop_index[0] if isinstance(current_loop_index, list) else current_loop_index
-        if not active or idx > 0:
-            utils.log(f"🔇 [{self.__class__.__name__}] Silenciado por control de bucle (active=False o ciclo > 0).")
+    def send_video(self, bot: TelegramBot, video, send_as, trigger=None, active=True, current_loop_index=0, loop_mode="Ciclo 0 (Cada archivo)", **params):
+        if utils.should_silence(active, current_loop_index, loop_mode):
+            utils.log(f"🔇 [SendVideo] Silenciado por control de bucle ({loop_mode}).")
+
             return ({}, 0, trigger)
 
         params = utils.cleanup_params(params)
@@ -449,15 +453,16 @@ class SendAudio(SendGeneric):
                 "trigger": inputs.trigger,
                 "active": ("BOOLEAN", {"default": True, "forceInput": False}),
                 "current_loop_index": ("INT", {"default": 0, "forceInput": True}),
+                "loop_mode": inputs.loop_mode,
             }
         }
 
     FUNCTION = "send_audio"
 
-    def send_audio(self, bot: TelegramBot, audio, send_as, file_name, trigger=None, active=True, current_loop_index=0, **params):
-        idx = current_loop_index[0] if isinstance(current_loop_index, list) else current_loop_index
-        if not active or idx > 0:
-            utils.log(f"🔇 [{self.__class__.__name__}] Silenciado por control de bucle (active=False o ciclo > 0).")
+    def send_audio(self, bot: TelegramBot, audio, send_as, file_name, trigger=None, active=True, current_loop_index=0, loop_mode="Ciclo 0 (Cada archivo)", **params):
+        if utils.should_silence(active, current_loop_index, loop_mode):
+            utils.log(f"🔇 [SendAudio] Silenciado por control de bucle ({loop_mode}).")
+
             return ({}, 0, trigger)
 
         params = utils.cleanup_params(params)
@@ -505,6 +510,7 @@ class SendDocument(SendGeneric):
                 "trigger": inputs.trigger,
                 "active": ("BOOLEAN", {"default": True, "forceInput": False}),
                 "current_loop_index": ("INT", {"default": 0, "forceInput": True}),
+                "loop_mode": inputs.loop_mode,
             }
         }
 
@@ -512,10 +518,10 @@ class SendDocument(SendGeneric):
     RETURN_NAMES = ("trigger",)
     FUNCTION = "send_document"
 
-    def send_document(self, bot: TelegramBot, document, trigger=None, active=True, current_loop_index=0, **params):
-        idx = current_loop_index[0] if isinstance(current_loop_index, list) else current_loop_index
-        if not active or idx > 0:
-            utils.log(f"🔇 [{self.__class__.__name__}] Silenciado por control de bucle (active=False o ciclo > 0).")
+    def send_document(self, bot: TelegramBot, document, trigger=None, active=True, current_loop_index=0, loop_mode="Ciclo 0 (Cada archivo)", **params):
+        if utils.should_silence(active, current_loop_index, loop_mode):
+            utils.log(f"🔇 [SendDocument] Silenciado por control de bucle ({loop_mode}).")
+
             return (trigger,)
 
         params = utils.cleanup_params(params)
@@ -762,6 +768,7 @@ class SendChatAction:
                 "trigger": inputs.trigger,
                 "active": ("BOOLEAN", {"default": True, "forceInput": False}),
                 "current_loop_index": ("INT", {"default": 0, "forceInput": True}),
+                "loop_mode": inputs.loop_mode,
             }
         }
 
@@ -771,10 +778,10 @@ class SendChatAction:
     FUNCTION = "send_chat_action"
     CATEGORY = _CAT_SEND
 
-    def send_chat_action(self, bot: TelegramBot, trigger=None, active=True, current_loop_index=0, **params):
-        idx = current_loop_index[0] if isinstance(current_loop_index, list) else current_loop_index
-        if not active or idx > 0:
-            utils.log(f"🔇 [{self.__class__.__name__}] Silenciado por control de bucle (active=False o ciclo > 0).")
+    def send_chat_action(self, bot: TelegramBot, trigger=None, active=True, current_loop_index=0, loop_mode="Ciclo 0 (Cada archivo)", **params):
+        if utils.should_silence(active, current_loop_index, loop_mode):
+            utils.log(f"🔇 [SendChatAction] Silenciado por control de bucle ({loop_mode}).")
+
             return True, trigger
 
         params = utils.cleanup_params(params)
@@ -828,6 +835,7 @@ class WaitForMessage:
                 "trigger": inputs.trigger,
                 "active": ("BOOLEAN", {"default": True, "forceInput": False}),
                 "current_loop_index": ("INT", {"default": 0, "forceInput": True}),
+                "loop_mode": inputs.loop_mode,
             },
             "hidden": {
                 "unique_id": "UNIQUE_ID"
@@ -839,16 +847,14 @@ class WaitForMessage:
     FUNCTION = "wait_for_msg"
     CATEGORY = _CAT_RECEIVE
 
-    def wait_for_msg(self, bot: TelegramBot, filter, mode, timeout, trigger=None, active=True, current_loop_index=0, unique_id="0"):
+    def wait_for_msg(self, bot: TelegramBot, filter, mode, timeout, trigger=None, active=True, current_loop_index=0, loop_mode="Ciclo 0 (Cada archivo)", unique_id="0"):
         if not active:
             utils.log(f"🔇 [WaitForMessage] Silenciado (active=False). Omitiendo espera y devolviendo valores vacíos.")
             return ("", torch.zeros((1, 64, 64, 3)), "", 0, trigger, {"waveform": torch.zeros((1, 1, 1024), dtype=torch.float32), "sample_rate": 44100}, "", "")
 
         global TELEGRAM_INTERNAL_CACHE
-        idx = current_loop_index[0] if isinstance(current_loop_index, list) else current_loop_index
-
-        if idx > 0 and unique_id in TELEGRAM_INTERNAL_CACHE:
-            utils.log(f"♻️ [Telegram Cache] Bypass nativo activado (Ciclo {idx}).")
+        if utils.should_use_cache(current_loop_index, loop_mode) and unique_id in TELEGRAM_INTERNAL_CACHE:
+            utils.log(f"♻️ [Telegram Cache] Bypass nativo activado ({loop_mode}).")
             return TELEGRAM_INTERNAL_CACHE[unique_id]
 
         start_time = time.time()
@@ -1063,6 +1069,7 @@ class WaitForMultipleFiles:
                 "trigger": inputs.trigger,
                 "active": ("BOOLEAN", {"default": True, "forceInput": False}),
                 "current_loop_index": ("INT", {"default": 0, "forceInput": True}),
+                "loop_mode": inputs.loop_mode,
             },
             "hidden": {
                 "unique_id": "UNIQUE_ID"
@@ -1074,24 +1081,14 @@ class WaitForMultipleFiles:
     FUNCTION = "wait_for_multiple_files"
     CATEGORY = _CAT_RECEIVE
 
-    def wait_for_multiple_files(self, bot: TelegramBot, filter, mode, timeout, trigger=None, active=True, current_loop_index=0, unique_id="0"):
+    def wait_for_multiple_files(self, bot: TelegramBot, filter, mode, timeout, trigger=None, active=True, current_loop_index=0, loop_mode="Ciclo 0 (Cada archivo)", unique_id="0"):
         if not active:
             utils.log(f"🔇 [WaitForMultipleFiles] Silenciado (active=False). Omitiendo espera y devolviendo valores vacíos.")
             return ("", "", 0, trigger)
 
         global TELEGRAM_INTERNAL_CACHE
-        idx = current_loop_index[0] if isinstance(current_loop_index, list) else current_loop_index
-
-        # 💡 FIX: Detectar dinámicamente si el Sequential Batcher está avanzando de archivo
-        import sys
-        is_batch_advancing = False
-        for mod_name, mod in sys.modules.items():
-            if mod_name.endswith('loop') and hasattr(mod, 'global_is_batch_advancing'):
-                is_batch_advancing = getattr(mod, 'global_is_batch_advancing', False)
-                break
-
-        if (idx > 0 or is_batch_advancing) and unique_id in TELEGRAM_INTERNAL_CACHE:
-            utils.log(f"♻️ [Telegram Cache] Bypass nativo activado (Ciclo {idx} / Lote Avanzando).")
+        if utils.should_use_cache(current_loop_index, loop_mode) and unique_id in TELEGRAM_INTERNAL_CACHE:
+            utils.log(f"♻️ [Telegram Cache] Bypass nativo activado ({loop_mode}).")
             return TELEGRAM_INTERNAL_CACHE[unique_id]
 
         start_time = time.time()
@@ -1310,15 +1307,16 @@ class SendMessageButtons(SendGeneric):
                 "trigger": inputs.trigger,
                 "active": ("BOOLEAN", {"default": True, "forceInput": False}),
                 "current_loop_index": ("INT", {"default": 0, "forceInput": True}),
+                "loop_mode": inputs.loop_mode,
             }
         }
 
     FUNCTION = "send_menu"
 
-    def send_menu(self, bot: TelegramBot, text, buttons, columns, chat_id, trigger=None, active=True, current_loop_index=0, **kwargs):
-        idx = current_loop_index[0] if isinstance(current_loop_index, list) else current_loop_index
-        if not active or idx > 0:
-            utils.log(f"🔇 [{self.__class__.__name__}] Silenciado por control de bucle (active=False o ciclo > 0).")
+    def send_menu(self, bot: TelegramBot, text, buttons, columns, chat_id, trigger=None, active=True, current_loop_index=0, loop_mode="Ciclo 0 (Cada archivo)", **kwargs):
+        if utils.should_silence(active, current_loop_index, loop_mode):
+            utils.log(f"🔇 [SendMessageButtons] Silenciado por control de bucle ({loop_mode}).")
+
             return ({}, 0, trigger)
 
         # 1. Extraemos todos los botones en una lista plana
@@ -1355,6 +1353,7 @@ class WaitForTelegramImage:
                 "trigger": inputs.trigger,
                 "active": ("BOOLEAN", {"default": True, "forceInput": False}),
                 "current_loop_index": ("INT", {"default": 0, "forceInput": True}),
+                "loop_mode": inputs.loop_mode,
             },
             "hidden": {
                 "unique_id": "UNIQUE_ID"
@@ -1366,16 +1365,14 @@ class WaitForTelegramImage:
     FUNCTION = "wait_for_image"
     CATEGORY = _CAT_RECEIVE
 
-    def wait_for_image(self, bot: TelegramBot, chat_id, mode, timeout, trigger=None, active=True, current_loop_index=0, unique_id="0"):
+    def wait_for_image(self, bot: TelegramBot, chat_id, mode, timeout, trigger=None, active=True, current_loop_index=0, loop_mode="Ciclo 0 (Cada archivo)", unique_id="0"):
         if not active:
             utils.log(f"🔇 [WaitForTelegramImage] Silenciado (active=False). Omitiendo espera y devolviendo tensores vacíos.")
             return (torch.zeros((1, 64, 64, 3)), torch.ones((1, 64, 64)), trigger)
 
         global TELEGRAM_INTERNAL_CACHE
-        idx = current_loop_index[0] if isinstance(current_loop_index, list) else current_loop_index
-
-        if idx > 0 and unique_id in TELEGRAM_INTERNAL_CACHE:
-            utils.log(f"♻️ [Telegram Cache] Bypass nativo activado (Ciclo {idx}).")
+        if utils.should_use_cache(current_loop_index, loop_mode) and unique_id in TELEGRAM_INTERNAL_CACHE:
+            utils.log(f"♻️ [Telegram Cache] Bypass nativo activado ({loop_mode}).")
             return TELEGRAM_INTERNAL_CACHE[unique_id]
 
         start_time = time.time()
@@ -1454,6 +1451,7 @@ class WaitForCallbackQuery:
                 "trigger": inputs.trigger, # Entrada de activación obligatoria para frenar el flujo
                 "active": ("BOOLEAN", {"default": True, "forceInput": False}),
                 "current_loop_index": ("INT", {"default": 0, "forceInput": True}),
+                "loop_mode": inputs.loop_mode,
             },
             "hidden": {
                 "unique_id": "UNIQUE_ID"
@@ -1465,16 +1463,14 @@ class WaitForCallbackQuery:
     FUNCTION = "wait_for_click"
     CATEGORY = _CAT_RECEIVE
 
-    def wait_for_click(self, bot: TelegramBot, mode, timeout, trigger=None, active=True, current_loop_index=0, unique_id="0"):
+    def wait_for_click(self, bot: TelegramBot, mode, timeout, trigger=None, active=True, current_loop_index=0, loop_mode="Ciclo 0 (Cada archivo)", unique_id="0"):
         if not active:
             utils.log(f"🔇 [WaitForCallbackQuery] Silenciado (active=False). Omitiendo espera y devolviendo dict vacío.")
             return ("", 0, {}, trigger)
 
         global TELEGRAM_INTERNAL_CACHE
-        idx = current_loop_index[0] if isinstance(current_loop_index, list) else current_loop_index
-
-        if idx > 0 and unique_id in TELEGRAM_INTERNAL_CACHE:
-            utils.log(f"♻️ [Telegram Cache] Bypass nativo activado (Ciclo {idx}).")
+        if utils.should_use_cache(current_loop_index, loop_mode) and unique_id in TELEGRAM_INTERNAL_CACHE:
+            utils.log(f"♻️ [Telegram Cache] Bypass nativo activado ({loop_mode}).")
             return TELEGRAM_INTERNAL_CACHE[unique_id]
 
         start_time = time.time()

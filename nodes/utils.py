@@ -68,6 +68,31 @@ def write_json(path: Path, data: dict, *, indent=4) -> None:
     with path.open("w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=indent)
 
+def is_batch_advancing():
+    import sys
+    for mod_name, mod in sys.modules.items():
+        if mod_name.endswith('loop') and hasattr(mod, 'global_is_batch_advancing'):
+            return getattr(mod, 'global_is_batch_advancing', False)
+    return False
+
+def should_silence(active, current_loop_index, loop_mode="Ciclo 0 (Cada archivo)"):
+    if not active:
+        return True
+    idx = current_loop_index[0] if isinstance(current_loop_index, list) else current_loop_index
+    if loop_mode == "Siempre":
+        return False
+    if loop_mode == "Solo Inicio de Lote":
+        return idx > 0 or is_batch_advancing()
+    return idx > 0
+
+def should_use_cache(current_loop_index, loop_mode="Ciclo 0 (Cada archivo)"):
+    idx = current_loop_index[0] if isinstance(current_loop_index, list) else current_loop_index
+    if loop_mode == "Siempre":
+        return False
+    if loop_mode == "Solo Inicio de Lote":
+        return idx > 0 or is_batch_advancing()
+    return idx > 0
+
 def guess_mimetype(file_name: str) -> str:
     return mimetypes.guess_type(file_name)[0] or "application/octet-stream"
 
