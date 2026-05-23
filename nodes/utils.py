@@ -108,16 +108,13 @@ def audio_to_wav_bytes(audio, format="WAV") -> bytes:
     sample_rate = audio.get("sample_rate", 44100)
 
     buf = io.BytesIO()
+    buf.name = "audio.wav" # 💡 FIX MÁGICO: Le damos una extensión virtual al búfer en memoria
 
     try:
-        # En versiones nuevas de torchaudio, torchcodec falla con BytesIO.
-        # Forzamos el uso del backend antiguo / soundfile para buffers de memoria.
         import torchaudio
         torchaudio.save(buf, waveform, sample_rate, format="wav", backend="soundfile")
     except Exception as e:
         log(f"⚠️ Aviso: Fallo guardando con soundfile, intentando método fallback. Error: {e}")
-        # Método Fallback: Escribir el WAV a mano usando scipy o la librería estándar.
-        # ComfyUI suele tener scipy instalado.
         try:
             from scipy.io import wavfile
             wavfile.write(buf, sample_rate, waveform.T.cpu().numpy())

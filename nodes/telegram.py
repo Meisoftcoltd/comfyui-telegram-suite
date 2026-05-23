@@ -1082,8 +1082,16 @@ class WaitForMultipleFiles:
         global TELEGRAM_INTERNAL_CACHE
         idx = current_loop_index[0] if isinstance(current_loop_index, list) else current_loop_index
 
-        if idx > 0 and unique_id in TELEGRAM_INTERNAL_CACHE:
-            utils.log(f"♻️ [Telegram Cache] Bypass nativo activado (Ciclo {idx}).")
+        # 💡 FIX: Detectar dinámicamente si el Sequential Batcher está avanzando de archivo
+        import sys
+        is_batch_advancing = False
+        for mod_name, mod in sys.modules.items():
+            if mod_name.endswith('loop') and hasattr(mod, 'global_is_batch_advancing'):
+                is_batch_advancing = getattr(mod, 'global_is_batch_advancing', False)
+                break
+
+        if (idx > 0 or is_batch_advancing) and unique_id in TELEGRAM_INTERNAL_CACHE:
+            utils.log(f"♻️ [Telegram Cache] Bypass nativo activado (Ciclo {idx} / Lote Avanzando).")
             return TELEGRAM_INTERNAL_CACHE[unique_id]
 
         start_time = time.time()
