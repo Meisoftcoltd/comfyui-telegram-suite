@@ -158,6 +158,14 @@ menu_columns = ("INT", {
     "tooltip": "Número de columnas para el diseño del teclado en línea."
 })
 
+text_buffer_time = ("FLOAT", {
+    "default": 2.0,
+    "min": 0.0,
+    "max": 10.0,
+    "step": 0.1,
+    "tooltip": "Tiempo en segundos para agrupar múltiples mensajes de texto fragmentados."
+})
+
 loop_mode = (["Ciclo 0 (Cada archivo)", "Solo Inicio de Lote", "Siempre"], {
     "default": "Ciclo 0 (Cada archivo)",
     "tooltip": "Controla cuándo se ejecuta este nodo dentro de un bucle secuencial o lote."

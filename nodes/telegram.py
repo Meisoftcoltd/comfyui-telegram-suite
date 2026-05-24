@@ -832,6 +832,7 @@ class WaitForMessage:
                 "timeout": ("INT", {"default": 600, "min": 10, "max": 3600, "step": 1, "tooltip": "Tiempo máximo de espera en segundos"}),
             },
             "optional": {
+                "text_buffer_time": inputs.text_buffer_time,
                 "trigger": inputs.trigger,
                 "active": ("BOOLEAN", {"default": True, "forceInput": False}),
                 "current_loop_index": ("INT", {"default": 0, "forceInput": True}),
@@ -847,7 +848,7 @@ class WaitForMessage:
     FUNCTION = "wait_for_msg"
     CATEGORY = _CAT_RECEIVE
 
-    def wait_for_msg(self, bot: TelegramBot, filter, mode, timeout, trigger=None, active=True, current_loop_index=0, loop_mode="Ciclo 0 (Cada archivo)", unique_id="0"):
+    def wait_for_msg(self, bot: TelegramBot, filter, mode, timeout, text_buffer_time=2.0, trigger=None, active=True, current_loop_index=0, loop_mode="Ciclo 0 (Cada archivo)", unique_id="0"):
         if not active:
             utils.log(f"🔇 [WaitForMessage] Silenciado (active=False). Omitiendo espera y devolviendo valores vacíos.")
             return ("", torch.zeros((1, 64, 64, 3)), "", 0, trigger, {"waveform": torch.zeros((1, 1, 1024), dtype=torch.float32), "sample_rate": 44100}, "", "")
@@ -859,16 +860,31 @@ class WaitForMessage:
 
         start_time = time.time()
 
+        buffered_text = ""
+        last_text_received_time = None
+        buffer_chat_id = None
+        buffer_user_id = None
+
         if mode == "n8n_webhook":
             utils.log(f"⏳ [n8n Mode] Waiting for message via /n8n_telegram_webhook... (Timeout: {timeout}s)")
             N8N_WEBHOOK_MAILBOX.clear()
 
             while True:
+                current_time = time.time()
+                if last_text_received_time and (current_time - last_text_received_time > text_buffer_time):
+                    utils.log(f"✅ Text buffer expired. Returning combined text for chat {buffer_chat_id}.")
+                    result = (buffered_text, torch.zeros((1, 64, 64, 3)), "", buffer_chat_id, trigger, {"waveform": torch.zeros((1, 1, 1024), dtype=torch.float32), "sample_rate": 44100}, "", "")
+                    idx = current_loop_index[0] if isinstance(current_loop_index, list) else current_loop_index
+                    if idx == 0:
+                        TELEGRAM_INTERNAL_CACHE[unique_id] = result
+                    return result
+
                 if len(N8N_WEBHOOK_MAILBOX) > 0:
                     data = N8N_WEBHOOK_MAILBOX.pop(0)
 
                     text = data.get("text", "")
                     chat_id = data.get("chat_id", 0)
+                    user_id = data.get("user_id", chat_id) # En n8n usaríamos chat_id como fallback si no hay user_id
                     photo_file_id = data.get("photo_file_id", "")
                     video_file_id = data.get("video_file_id", "")
                     audio_file_id = data.get("audio_file_id", "")
@@ -886,6 +902,46 @@ class WaitForMessage:
                     if filter == "Video" and not has_video: continue
                     if filter == "Audio" and not has_audio: continue
                     if filter == "Document" and not has_document: continue
+
+                    is_pure_text = has_text and not (has_photo or has_video or has_audio or has_document)
+
+                    if is_pure_text and filter in ["All", "Text"]:
+                        if not last_text_received_time:
+                            buffer_chat_id = chat_id
+                            buffer_user_id = user_id
+                            buffered_text = text
+                            last_text_received_time = time.time()
+                            utils.log(f"✅ Text received. Starting {text_buffer_time}s buffer...")
+                        elif buffer_chat_id == chat_id and buffer_user_id == user_id:
+                            buffered_text += (" " + text) if buffered_text else text
+                            last_text_received_time = time.time()
+                            utils.log(f"✅ Text appended to buffer. Restarting timer...")
+                        else:
+                            utils.log(f"⚠️ Message from another user. Returning current buffer and keeping message for next poll.")
+                            # Volver a meter el mensaje en la cola para el próximo ciclo
+                            N8N_WEBHOOK_MAILBOX.insert(0, data)
+                            result = (buffered_text, torch.zeros((1, 64, 64, 3)), "", buffer_chat_id, trigger, {"waveform": torch.zeros((1, 1, 1024), dtype=torch.float32), "sample_rate": 44100}, "", "")
+                            idx = current_loop_index[0] if isinstance(current_loop_index, list) else current_loop_index
+                            if idx == 0:
+                                TELEGRAM_INTERNAL_CACHE[unique_id] = result
+                            return result
+                        continue
+
+                    # Si llegamos aquí, es porque tiene multimedia o el filtro no permitía el texto puro.
+                    # Si estábamos buffereando texto del mismo usuario, lo concatenamos
+                    if last_text_received_time and buffer_chat_id == chat_id and buffer_user_id == user_id:
+                        text = f"{buffered_text} {text}".strip() if text else buffered_text
+                        last_text_received_time = None # Detenemos el buffer
+                        buffered_text = ""
+                    elif last_text_received_time:
+                        utils.log(f"⚠️ Media from another user. Returning current buffer and keeping message for next poll.")
+                        # Volver a meter el mensaje en la cola para el próximo ciclo
+                        N8N_WEBHOOK_MAILBOX.insert(0, data)
+                        result = (buffered_text, torch.zeros((1, 64, 64, 3)), "", buffer_chat_id, trigger, {"waveform": torch.zeros((1, 1, 1024), dtype=torch.float32), "sample_rate": 44100}, "", "")
+                        idx = current_loop_index[0] if isinstance(current_loop_index, list) else current_loop_index
+                        if idx == 0:
+                            TELEGRAM_INTERNAL_CACHE[unique_id] = result
+                        return result
 
                     image = torch.zeros((1, 64, 64, 3))
                     video_path = ""
@@ -957,7 +1013,22 @@ class WaitForMessage:
             next_offset = (latest[0]["update_id"] + 1) if latest else None
 
             while True:
-                params = {"timeout": 30, "allowed_updates": ["message"]}
+                current_time = time.time()
+                if last_text_received_time and (current_time - last_text_received_time > text_buffer_time):
+                    utils.log(f"✅ Text buffer expired. Returning combined text for chat {buffer_chat_id}.")
+                    result = (buffered_text, torch.zeros((1, 64, 64, 3)), "", buffer_chat_id, trigger, {"waveform": torch.zeros((1, 1, 1024), dtype=torch.float32), "sample_rate": 44100}, "", "")
+                    idx = current_loop_index[0] if isinstance(current_loop_index, list) else current_loop_index
+                    if idx == 0:
+                        TELEGRAM_INTERNAL_CACHE[unique_id] = result
+                    return result
+
+                poll_timeout = 30
+                if last_text_received_time:
+                    elapsed = current_time - last_text_received_time
+                    remaining = text_buffer_time - elapsed
+                    poll_timeout = max(1, int(remaining))
+
+                params = {"timeout": poll_timeout, "allowed_updates": ["message"]}
                 if next_offset: params["offset"] = next_offset
 
                 updates = bot("getUpdates", params=params)
@@ -982,8 +1053,40 @@ class WaitForMessage:
                         if filter == "Document" and not has_document: continue
 
                         chat_id = msg.get("chat", {}).get("id", 0)
+                        user_id = msg.get("from", {}).get("id", chat_id)
                         text = msg.get("text", msg.get("caption", ""))
                         msg_id = msg.get("message_id", int(time.time()))
+
+                        is_pure_text = has_text and not (has_photo or has_video or has_audio or has_document)
+
+                        if is_pure_text and filter in ["All", "Text"]:
+                            if not last_text_received_time:
+                                buffer_chat_id = chat_id
+                                buffer_user_id = user_id
+                                buffered_text = text
+                                last_text_received_time = time.time()
+                                utils.log(f"✅ Text received. Starting {text_buffer_time}s buffer...")
+                            elif buffer_chat_id == chat_id and buffer_user_id == user_id:
+                                buffered_text += (" " + text) if buffered_text else text
+                                last_text_received_time = time.time()
+                                utils.log(f"✅ Text appended to buffer. Restarting timer...")
+                            else:
+                                utils.log(f"⚠️ Message from another user. Returning current buffer and keeping message for next poll.")
+                                result = (buffered_text, torch.zeros((1, 64, 64, 3)), "", buffer_chat_id, trigger, {"waveform": torch.zeros((1, 1, 1024), dtype=torch.float32), "sample_rate": 44100}, "", "")
+                                next_offset -= 1 # Rewind offset to fetch this update again next time
+                                return result
+                            continue
+
+                        if last_text_received_time and buffer_chat_id == chat_id and buffer_user_id == user_id:
+                            text = f"{buffered_text} {text}".strip() if text else buffered_text
+                            last_text_received_time = None
+                            buffered_text = ""
+                        elif last_text_received_time:
+                            utils.log(f"⚠️ Media from another user. Returning current buffer and keeping message for next poll.")
+                            result = (buffered_text, torch.zeros((1, 64, 64, 3)), "", buffer_chat_id, trigger, {"waveform": torch.zeros((1, 1, 1024), dtype=torch.float32), "sample_rate": 44100}, "", "")
+                            next_offset -= 1 # Rewind offset to fetch this update again next time
+                            return result
+
                         image = torch.zeros((1, 64, 64, 3))
                         video_path = ""
                         audio_dict = {"waveform": torch.zeros((1, 1, 1024), dtype=torch.float32), "sample_rate": 44100}
