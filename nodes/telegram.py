@@ -216,14 +216,61 @@ class SendMessage(SendGeneric):
     def send_message(self, bot: TelegramBot, trigger=None, active=True, current_loop_index=0, loop_mode="Ciclo 0 (Cada archivo)", **params):
         if utils.should_silence(active, current_loop_index, loop_mode):
             utils.log(f"🔇 [SendMessage] Silenciado por control de bucle ({loop_mode}).")
-
             return ({}, 0, trigger)
 
         params = utils.cleanup_params(params)
 
-        message = bot("sendMessage", params=params)
+        # Extraer el texto completo
+        full_text = params.get("text", "")
+        max_length = 4000  # Límite seguro (Telegram permite 4096)
 
-        return message, message["message_id"], trigger
+        # Si el texto entra en un solo mensaje, enviar normalmente
+        if len(full_text) <= max_length:
+            message = bot("sendMessage", params=params)
+            return message, message["message_id"], trigger
+
+        # Si excede el límite, dividir en fragmentos
+        utils.log(f"📏 [SendMessage] El texto excede los {max_length} caracteres ({len(full_text)}). Dividiendo en múltiples mensajes...")
+
+        text_chunks = []
+        remaining_text = full_text
+
+        while len(remaining_text) > max_length:
+            # 1. Buscar el último salto de línea dentro del límite
+            split_at = remaining_text.rfind('\n', 0, max_length)
+
+            if split_at == -1:
+                # 2. Si no hay salto de línea, buscar el último espacio en blanco
+                split_at = remaining_text.rfind(' ', 0, max_length)
+
+                if split_at == -1:
+                    # 3. Corte forzoso si es una cadena continua gigante
+                    split_at = max_length
+
+            text_chunks.append(remaining_text[:split_at])
+            remaining_text = remaining_text[split_at:].lstrip()
+
+        if remaining_text:
+            text_chunks.append(remaining_text)
+
+        last_message = {}
+        last_message_id = 0
+
+        # Enviar cada fragmento secuencialmente
+        for i, chunk in enumerate(text_chunks):
+            utils.log(f"   -> 📤 Enviando fragmento {i+1} de {len(text_chunks)}...")
+
+            chunk_params = params.copy()
+            chunk_params["text"] = chunk
+
+            last_message = bot("sendMessage", params=chunk_params)
+            last_message_id = last_message["message_id"]
+
+            # Pequeña pausa para asegurar el orden cronológico en Telegram
+            time.sleep(0.5)
+
+        # Retorna el ID del último fragmento enviado para continuar el flujo
+        return last_message, last_message_id, trigger
 
 class SendTextAsFile(SendGeneric):
     @classmethod
