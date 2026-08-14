@@ -58,6 +58,13 @@ def cleanup_params(params: dict[str, Any]) -> dict[str, Any]:
     if params.get("message_thread_id") and params["message_thread_id"] < 0:
         params.pop("message_thread_id")
 
+    # Convertir chat_id a entero si es string (común cuando viene de n8n)
+    if "chat_id" in params and isinstance(params["chat_id"], str):
+        try:
+            params["chat_id"] = int(params["chat_id"])
+        except ValueError:
+            pass  # Si no se puede convertir, dejar como está
+
     return params
 
 def read_json(path: Path) -> dict:
@@ -126,25 +133,38 @@ def images_to_bytes(images, format="PNG") -> list[bytes]:
     return bytes_images
 
 def audio_to_wav_bytes(audio, format="WAV") -> bytes:
-    waveform = audio['waveform'].squeeze()
-    if waveform.ndim == 1:
-        waveform = waveform.unsqueeze(0)
+    waveform = audio['waveform']
+    sample_rate = int(audio.get("sample_rate", 44100))
 
-    sample_rate = audio.get("sample_rate", 44100)
+    # Normaliza dimensiones: [C, T] o [1, C, T] -> [C, T]
+    if waveform.ndim == 3:
+        waveform = waveform.squeeze(0)
+    if waveform.ndim != 2:
+        waveform = waveform.view(waveform.shape[0], -1)
+
+    # Conserva canales originales y sample rate
+    wav_np = waveform.detach().cpu().numpy()
+    if wav_np.shape[0] <= 2:
+        wav_np = wav_np.T
+    else:
+        wav_np = wav_np.T
+
+    # Escala a int16 sin recortar dinámica, preservando pico
+    max_val = np.max(np.abs(wav_np))
+    if max_val > 0 and max_val > 1.0:
+        scale = 32767.0 / max_val
+        wav_np = wav_np * scale
+
+    wav_np = np.clip(wav_np, -32768, 32767).astype(np.int16)
 
     buf = io.BytesIO()
-    buf.name = "audio.wav" # 💡 FIX MÁGICO: Le damos una extensión virtual al búfer en memoria
+    buf.name = "audio.wav"
 
     try:
-        import torchaudio
-        torchaudio.save(buf, waveform, sample_rate, format="wav", backend="soundfile")
+        from scipy.io import wavfile
+        wavfile.write(buf, sample_rate, wav_np)
     except Exception as e:
-        log(f"⚠️ Aviso: Fallo guardando con soundfile, intentando método fallback. Error: {e}")
-        try:
-            from scipy.io import wavfile
-            wavfile.write(buf, sample_rate, waveform.T.cpu().numpy())
-        except ImportError:
-            raise RuntimeError("No se pudo convertir el audio. Torchaudio falló y Scipy no está instalado.")
+        raise RuntimeError(f"No se pudo escribir WAV con SciPy: {e}")
 
     buf.seek(0)
     b = buf.getvalue()
